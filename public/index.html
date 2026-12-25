@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Downloader</title>
+    <style>
+        body { font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f4f4f9; }
+        .card { background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 90%; max-width: 400px; text-align: center; }
+        input { width: 100%; padding: 12px; margin: 12px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 12px; background: #e60000; color: #fff; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        #status { margin-top: 15px; font-size: 14px; color: #333; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>Video Downloader</h2>
+    <input type="text" id="url" placeholder="Paste YouTube URL...">
+    <button onclick="downloadVideo()">Download MP4</button>
+    <div id="status"></div>
+</div>
+<script>
+    function downloadVideo() {
+        const url = document.getElementById('url').value.trim();
+        const status = document.getElementById('status');
+        if (!url) return status.textContent = 'Please enter a valid URL.';
+        status.textContent = 'Processing video on server... Download will start automatically.';
+        window.location.href = '/download?url=' + encodeURIComponent(url);
+    }
+</script>
+</body>
+</html>
