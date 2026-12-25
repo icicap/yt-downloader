@@ -9,14 +9,28 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.static('public'));
 
+function getCookieArgs() {
+    const paths = ['/etc/secrets/cookies.txt', path.join(__dirname, 'cookies.txt')];
+    for (const p of paths) {
+        if (fs.existsSync(p)) {
+            const tempCookie = path.join(os.tmpdir(), `cookies_${Date.now()}.txt`);
+            fs.copyFileSync(p, tempCookie);
+            return ['--cookies', tempCookie];
+        }
+    }
+    return [];
+}
+
 // 1. Video Download Endpoint
 app.get('/download', (req, res) => {
     const videoUrl = req.query.url;
     if (!videoUrl) return res.status(400).send('URL is required');
 
     const tempFile = path.join(os.tmpdir(), `yt_${Date.now()}.mp4`);
+    const cookieArgs = getCookieArgs();
 
     const ytDlp = spawn('yt-dlp', [
+        ...cookieArgs,
         '--js-runtimes', 'node',
         '-f', 'b[ext=mp4]/b',
         '-o', tempFile,
@@ -47,8 +61,10 @@ app.get('/summarize', (req, res) => {
 
     const baseName = `sub_${Date.now()}`;
     const outTemplate = path.join(os.tmpdir(), baseName);
+    const cookieArgs = getCookieArgs();
 
     const ytDlp = spawn('yt-dlp', [
+        ...cookieArgs,
         '--js-runtimes', 'node',
         '--skip-download',
         '--write-sub',
@@ -68,14 +84,15 @@ app.get('/summarize', (req, res) => {
             const subFile = tmpFiles.find(f => f.startsWith(baseName) && f.endsWith('.vtt'));
 
             if (!subFile) {
-                return res.status(404).json({ error: 'No English captions/transcript found for this video.' });
+                return res.status(404).json({
+                    error: `No captions found. yt-dlp output: ${errorLog.slice(-300)}`
+                });
             }
 
             const subPath = path.join(os.tmpdir(), subFile);
             const rawVtt = fs.readFileSync(subPath, 'utf8');
             fs.unlink(subPath, () => {});
 
-            // Clean VTT timestamps, tags, and consecutive duplicate lines
             const lines = rawVtt.split('\n')
                 .map(l => l.replace(/<[^>]+>/g, '').trim())
                 .filter(l => l && !l.startsWith('WEBVTT') && !l.startsWith('Kind:') && !l.startsWith('Language:') && !l.includes('-->') && !/^\d+$/.test(l));
